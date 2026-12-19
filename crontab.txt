@@ -1,0 +1,9 @@
+# Web2SMS anomaly detection. Install with: crontab -e  (paste these lines)
+# Times are the server's local time.
+#
+# Flow B: predict every 4 hours, at 00:30, 04:30, 08:30, 12:30, 16:30, 20:30.
+# Put it after your extract + cleansing job for the same slot.
+30 */4 * * * /data_tableau/Anomaly_Detection/web2sms/pipeline_v2/code/run_predict.sh >> /data_tableau/Anomaly_Detection/web2sms/pipeline_v2/logs/cron_predict.log 2>&1
+#
+# Flow A: retrain every 3 months, 1st of Jan/Apr/Jul/Oct at 02:00 (last 90 days).
+0 2 1 1,4,7,10 * /data_tableau/Anomaly_Detection/web2sms/pipeline_v2/code/run_train.sh >> /data_tableau/Anomaly_Detection/web2sms/pipeline_v2/logs/cron_train.log 2>&1
