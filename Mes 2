@@ -1,0 +1,52 @@
+All three use the same business rule (growth above 150% or HTR traffic), but each answers a different question:
+
+- **Rule rate:** out of **all traffic**, how much hits a rule? This is the baseline.
+- **Precision rule:** out of the **model's alerts**, how many also hit a rule?
+- **Recall rule:** out of **all rule cases**, how many did the model catch?
+
+**Example with made-up numbers:** there are 100,000 rows (one sender in one 3-hour window each). 5,000 hit a rule, the model flags 1,000, and 600 are in both.
+
+| Metric | Calculation | Result |
+|---|---|---|
+| Rule rate | 5,000 / 100,000 | 5% |
+| Precision rule | 600 / 1,000 | 60% |
+| Recall rule | 600 / 5,000 | 12% |
+
+**How to say it to the business:** "If we picked rows at random, 5% would match our fraud rules. Among the model's alerts, 60% do, so the model is 12 times better than random." That 12 is the `lift` in the report (precision / rule rate).
+
+**Two points they may ask about:**
+- **Low recall is not automatically bad.** The model flags only about 1% of rows. Here, even perfect alerts could catch at most 1,000 of the 5,000 rule cases, or 20%. Cases the model misses still appear as LOW priority.
+- **These numbers measure agreement with the rules, not confirmed fraud.** Growth and HTR are also inputs to the model, so some agreement is expected. The manual review of the top 50 alerts is the real check.
+
+--------------
+Yes, it's a good first result, especially for HTR. The growth rule probably needs tuning, and these numbers show agreement with your rules, not confirmed fraud.
+
+| Metric | Your result | Meaning |
+|---|---|---|
+| Lift | 4.07 | Alerts match a rule 4 times more often than random rows |
+| Precision rule | 58% | 5,415 of 9,283 alerts match a rule |
+| Recall HTR | 63% | **Strong:** HTR is only about 0.6% of rows, but 37% of alerts |
+| Recall growth | 2.3% | **Weak:** the model catches few growth cases |
+| Recall rule | 4.1% | Looks low, but the maximum possible is about 7% |
+| Unexplained | 3,868 | 42% of alerts match no rule and could be new patterns or noise |
+
+**Why growth is weak:** about 129,000 rows (14%) have growth above 150%, while the model flags only 1%. I suspect many are tiny senders, because going from 2 SMS to 6 is already 200% growth. This query checks that, once the results are loaded in Vertica:
+
+```sql
+SELECT CASE WHEN sms_count < 10 THEN '1: under 10'
+            WHEN sms_count < 100 THEN '2: 10-99'
+            WHEN sms_count < 1000 THEN '3: 100-999'
+            ELSE '4: 1000+' END AS sms_size,
+       COUNT(*) AS growth_rows,
+       SUM(is_anomaly) AS flagged
+FROM EVENTS.ANOMALY_RESULTS_WEB_SPEC_FEAT_V2
+WHERE growth_rate > 1.5
+  AND model_version = (SELECT MAX(model_version) FROM EVENTS.ANOMALY_RESULTS_WEB_SPEC_FEAT_V2)
+GROUP BY 1 ORDER BY 1;
+```
+
+**Next steps:**
+1. Send me the query output. If most rows are small, I'd add a minimum SMS count to the growth rule.
+2. Review the `review_*.csv` file (top 50 unexplained alerts) and mark which look like real fraud. That is the best test of the model.
+
+**For the business:** "The model's alerts are 4 times more likely than random to match our fraud rules, and it catches 63% of HTR cases." The Status part of your email is now out of date, and I can update it with these results.
