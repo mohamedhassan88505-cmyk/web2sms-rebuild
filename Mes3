@@ -1,0 +1,13 @@
+Metric	Result	In business words
+rows	928,244	Sender activity records checked (one per sender per 3 hours)
+anomalies	9,283	Alerts raised by the model
+anomaly_rate	1%	Share of records flagged. We set this to 1%, so it isn't a quality score
+rule_rate	14.3%	Share of all records that match a fraud rule (the baseline)
+precision_rule	58.3%	Share of alerts that match a fraud rule
+precision_growth	32.1%	Share of alerts with growth above 150%
+precision_htr	36.5%	Share of alerts with HTR traffic
+lift	4.07	Alerts match a rule 4 times more often than random records
+recall_rule	4.1%	Share of all rule cases the model caught (maximum possible is about 7%)
+recall_growth	2.3%	Share of high-growth cases the model caught
+recall_htr	62.7%	Share of HTR cases the model caught
+unexplained	3,868	Alerts that match no rule and need manual review
