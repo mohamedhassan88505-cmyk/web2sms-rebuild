@@ -1,60 +1,13 @@
-Hi all,
 
-I have rebuilt and restructured the Web2SMS anomaly detection project from scratch. The goal is the same: detect senders with suspicious SMS traffic. The new version is simpler, uses more features, and adds business rules and a way to validate the results.
-
-WHAT'S NEW
-- Simpler structure: one script per step, with all settings in one file.
-- More features: the model now uses 13 features instead of 6.
-- Flexible features: a feature can be added or removed with small edits, followed by a retrain.
-- Business rules: high growth and HTR (hard-to-reach) traffic are now checked alongside the model.
-- Validation: every run produces a validation report and a list for manual review.
-
-HOW IT WORKS
-Traffic is grouped by FromNumber and SenderName in 3-hour windows. An Isolation Forest model learns normal behaviour and flags about 1% of the training data as unusual. There are two scheduled flows:
-- Training: every 3 months, on the last 90 days.
-- Prediction: every 4 hours, on all finished 3-hour windows not scored yet.
-
-FEATURES
-Volume and countries
-- SMS count: total SMS in the 3-hour window.
-- Unique countries: number of different destination countries.
-- New foreign countries: countries this sender name has never sent to before.
-- HTR flag: whether the traffic includes a hard-to-reach country.
-
-Sender's normal behaviour
-- Sender average: its usual SMS count per window.
-- Standard deviation (new): how much its traffic normally varies.
-- Z-score (new): how far the current count is from its average.
-
-Growth
-- Growth rate: change compared with the previous 3 hours.
-- 7-day growth rate (new): change compared with the average of the same 3 hours over the previous 7 days.
-- 7-day standard deviation (new): how much those same 3 hours varied over the previous 7 days.
-- New activity flag (new): the sender had no traffic in the previous 3 hours.
-
-Time
-- Night flag (new): traffic between 12 AM and 6 AM.
-- Weekend flag (new): traffic on Friday or Saturday.
-
-For reporting only, the output also shows the HTR country names and the growth driver country, which is the country with the most SMS when growth is above 150%.
-
-BUSINESS RULES
-A rule is triggered when growth is above 150% compared with the previous 3 hours, or when there is traffic to an HTR country. Combined with the model, this gives each case a priority:
-- HIGH: flagged by the model and by a rule.
-- MEDIUM: flagged by the model only.
-- LOW: flagged by a rule only.
-
-VALIDATION
-We do not have confirmed fraud labels, so each run compares the model with the business rules:
-- How many of the model's alerts also match a rule.
-- How many of the rule cases the model also caught.
-- Whether the model finds these cases better than chance.
-Each run also lists the top 50 alerts that no rule explains, for manual review. These may be new fraud patterns or false alarms.
-
-STATUS
-The pipeline has passed an end-to-end test on sample data. The next step is to complete the first training on the real data and review the results.
-
-Please let me know if you have any questions or suggestions.
-
-Best regards,
-Mohamed
+2026-12-28 10:20:21,518 INFO validate: VALIDATION rows              928244
+2026-12-28 10:20:21,518 INFO validate: VALIDATION anomalies         9283
+2026-12-28 10:20:21,518 INFO validate: VALIDATION anomaly_rate      0.01
+2026-12-28 10:20:21,518 INFO validate: VALIDATION rule_rate         0.1434
+2026-12-28 10:20:21,518 INFO validate: VALIDATION precision_rule    0.5833
+2026-12-28 10:20:21,518 INFO validate: VALIDATION precision_growth  0.3208
+2026-12-28 10:20:21,518 INFO validate: VALIDATION precision_htr     0.3653
+2026-12-28 10:20:21,518 INFO validate: VALIDATION lift              4.07
+2026-12-28 10:20:21,518 INFO validate: VALIDATION recall_rule       0.0407
+2026-12-28 10:20:21,518 INFO validate: VALIDATION recall_growth     0.0231
+2026-12-28 10:20:21,518 INFO validate: VALIDATION recall_htr        0.6274
+2026-12-28 10:20:21,518 INFO validate: VALIDATION unexplained       3868
